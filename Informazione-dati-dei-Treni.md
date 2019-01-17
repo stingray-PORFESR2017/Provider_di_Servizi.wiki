@@ -2,116 +2,151 @@
 ## Informazione dati dei Treni
 
 **Attenzione sostituire {Base_URL}** 
-`{Base_URL} --> https://localhost:8443/serviziosupervisionestazione/viaggiatreno/`
+`{Base_URL} --> https://stingray.isti.cnr.it:8443/serviziosupervisionestazione/rfi/FrontEnd`
 
 
 Le API sono accessibili all'URL `{Base_URL}/NOMEFUNZIONE/PARAMETRI...` (metodo HTTPS *GET*)
 
-Informazioni sull'andamento del treno
+Il servizio RESTful fornisce informazioni relative alla circolazione dei treni sulla rete ferroviaria italiana. Le informazioni pubblicate dal servizio possono essere codificate sia in formato JSON che in formato XML, impostando l'header Accept HTTP come 
+"json", "application/json" oppure
+"xml", "text/xml"
+
+Il servizio espone i seguenti metodi:
+•	Train/GetPlaces
+•	Train/GetNodes
+•	Train/GetDepartures
+•	Train/GetArrivals
+•	Train/GetTrainDetails
+
+
+#### TRAIN.GETPLACES
 -------------------------------------
 
-`{Base_URL}/andamentoTreno/IDStazionePartenza/numeroTreno`
-(esempio: `{Base_URL}/andamentoTreno/S00228/4640`)
+`{Base_URL}/Train/GetPlaces`
+(esempio: `{Base_URL}/Train/GetPlaces`)
 
-Specificare la stazione di partenza è necessario perché, contrariamente a quanto si potrebbe pensare, il numero del treno non è univoco (ad esempio, con riferimento all'orario valido dal 15 dicembre 2015, il numero **88** identifica sia un regionale Brescia-Iseo sia un Eurocity Verona-Brennero-Monaco).
+Questo metodo restituisce l'anagrafica delle stazioni gestite.
 
-Il dato è disponibile solo per la giornata in corso (ciò significa che non è possibile monitorare per intero il percorso dei treni notturni che viaggiano a cavallo della mezzanotte).
+**Output: **
+* `string` `ServerTime` Data e ora della risposta dal servizio, in formato `YYYY-MM-DDTHH:MM:SS.mmm`
+* `list Places` 	Lista delle stazioni. Ogni elemento della lista è costituito da:
+	* `int` `Id` Codice località, come definito nel modello infrastrutturale RFI
+	* `string` `Name` Nome della località, lunghezza massima 12 caratteri
+	* `string` `Description` Nome esteso della località, lunghezza massima 40 caratteri
+	* `string` `Latitude` Latitudine
+	* `string` `Longitude` Longitudine
+	* `int` `Category`	Intero da 1 a 4 indicante la categoria della stazione:
+		* 1 = Platinum
+		* 2 = Gold
+		* 3 = Silver
+		* 4 = Bronze
 
-Output: JSON
+#### TRAIN.GETARRIVALS
+-------------------------------------
+`{Base_URL}/Train/GetArrivals`
+(esempio: `{Base_URL}/Train/GetArrivals?PlaceId=501`)
 
-Campi principali (gli orari sono espressi in timestamp UNIX con millisecondi e arrotondati ai 30 secondi per difetto, i ritardi sono in minuti interi arrotondati per eccesso):
-   * *idOrigine* e *idDestinazione*: codici delle stazioni di partenza e destinazione
-   * *origine* e *destinazione*: nomi delle stazioni di partenza e destinazione
-   * *orarioPartenza* e *orarioArrivo*: orari programmati di partenza da *origine* e arrivo a *destinazione* in timestamp
-   * *compOrarioArrivo* e *compOrarioPartenza*: orari programmati di partenza da *origine* e arrivo a *destinazione* in formato HH:MM
-   * *compRitardo* e *compRitardoAndamento*: descrizione testuale del ritardo in varie lingue
-   * *oraUltimoRilevamento* e *stazioneUltimoRilevamento*: orario in timestamp e nome della stazione dell'ultimo rilevamento, valgono rispettivamente *null* e "--" se il treno non è ancora partito oppure è stato soppresso
-   * *origineEstera*, *destinazioneEstera*, *oraPartenzaEstera*, *oraArrivoEstera*: valorizzati solo per treni internazionali
-   * *tipoTreno* e *provvedimento* codificano lo stato del treno:
-      * *tipoTreno* vale 'PG' e *provvedimento* vale 0: treno regolare
-      * *tipoTreno* vale 'ST' e *provvedimento* vale 1: treno soppresso (in questo caso l'array *fermate* ha lunghezza 0)
-      * *tipoTreno* vale 'PP' oppure 'SI' oppure 'SF' e *provvedimento* vale 0 oppure 2: treno parzialmente soppresso (in questo caso uno o più elementi dell'array *fermate* hanno il campo *actualFermataType* uguale a 3)
-      * *tipoTreno* vale 'DV' e *provvedimento* vale 3: treno deviato (da approfondire)
-   * *subTitle* se il treno è parzialmente soppresso (*tipoTreno* in ('PP', 'SI', 'SF')) contiene una descrizione della tratta cancellata (ad esempio: *Treno cancellato da NOVI LIGURE a ALESSANDRIA. Parte da ALESSANDRIA*)
-   * *fermate*: array, un elemento per ogni fermata, con i seguenti campi principali:
-      * *id* e *stazione*: codice e nome della stazione
-      * *tipoFermata*: 'P' (stazione di origine), 'A' (stazione di destinazione), 'F' (fermata intermedia)
-      * *ritardoArrivo* e *ritardoPartenza*: ritardo in minuti di arrivo e partenza alla stazione, in minuti interi
-      * *ritardo*: ritardo in partenza (se *tipoFermata*=='P') e di arrivo altrimenti, in minuti interi
-      * *arrivoReale* e *partenzaReale*: orari effettivi di arrivo e partenza nella stazione, in timestamp
-      * *partenza_teorica* e *arrivo_teorico*: orari teorici di partenza e arrivo nella stazione, in timestamp - sono presenti dal 12 marzo 2015
-      * *programmata*: orario programmato di partenza (se *tipoFermata*=='P') e di arrivo altrimenti, in timestamp
-      * *programmataZero*: di solito vale *null*, è valorizzato in caso di orario riprogrammato
-      * *actualFermataType*:
-         * 1 fermata regolare
-         * 2 fermata non prevista
-         * 3 fermata soppressa (se *tipoTreno* in ('PP', 'SI', 'SF'))
-         * 0 Dato non disponibile (*arrivoReale* e/o *partenzaReale* valgono *null*, può essere perché il treno è ancora in viaggio e deve ancora arrivare nella fermata oppure perché il dato non è stato rilevato)
-      * *partenzaTeoricaZero* e *arrivoTeoricoZero*: da approfondire
+Questo metodo restituisce la lista dei treni in arrivo in una stazione a partire da una data e ora. Il numero massimo di treni restituiti è impostato tramite un parametro in input.
 
-<!--Esempio d'uso: https://github.com/bluviolin/TrainMonitor/blob/master/demo-trainstatus.py-->
+**Input**
 
-`{Base_URL}/tratteCanvas/IDStazionePartenza/numeroTreno` (esempio: `{Base_URL}/tratteCanvas/S04203/2544`)
+* `int` ` PlaceId`         codice della stazione per la quale restituire la lista treni. Il codice deve corrispondere al codice PIC della località, come definito nel modello infrastrutturale RFI.
+* `string` ` Time`         (opzionale) Data e ora per le quali si deve restituire la lista arrivi, in formato &quot;YYYY-MM-DDTHH:MM:SS.mmmZ&quot;. Se non impostato sono considerate data e ora corrente.
+* `int` ` Limit`         (opzionale) Numero massimo di treni da restituire. Se non impostato viene utilizzato il valore di default 100.
 
-Output JSON simile all'array *fermate* visto sopra
+**Output**
+* `string` `ServerTime` Data e ora della risposta dal servizio, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”.
+* `list` `Arrivals` 	Lista dei treni in arrivo nella stazione per cui è stata fatta la richiesta. Ogni treno in arrivo è rappresentato da:
+ * `item` `TrainHeader` Informazioni generali relative al treno:
+ 	* `string` `Id` 	Codice treno, costituito da una stringa di lunghezza pari a 14 caratteri, ottenuta dalla concatenazione di <data di effettuazione del treno>, nel formato “YYYYMMGG” e <codice trasporto> associato al treno (p.e. “20150425109435”)
+ 	* `string` `BrandCustomer` Testo che identifica l’impresa ferroviaria o il brand commerciale del treno. Il chiamante può utilizzare questo dato per identificare nel proprio repository l’icona da visualizzare nel proprio sistema.
+ 	* `string` `BrandCategory` Testo che identifica la categoria commerciale del treno. Il chiamante può utilizzare questo dato per identificare nel proprio repository l’icona da visualizzare nel proprio sistema.
+ 	* `list` `Path` 	Elenco delle fermate precedenti a quella corrente, sotto forma di lista codici località separati da virgole
+ * `string` `TrainNumber` Numero treno nella località corrente
+ * `int` `Place` 	Stazione di origine del treno, sotto forma di codice località
+ * `string` `Time` Ora di arrivo programmata del treno nella località corrente, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”
+ * `string` `Platform` Binario previsto di arrivo del treno (lunghezza massima 3 caratteri).
+ * `bool` `Cancelled` Indica se il treno, originariamente previsto in arrivo, è stato cancellato.
+ * `string` `Delay` Eventuale ritardo in minuti previsto in arrivo per il treno: il ritardo esposto è arrotondato in base alle regole previste per la pubblicazione dei ritardi nei sistemi di informazioni al pubblico.
+ * `bool` `PlatformChanged` Indica se per il treno il binario (valore di Platform) è effettivo, cioè confermato.
+ * `bool` `Arriving` Indica se lo stato del treno è “in arrivo”.
+ * `list` `Messages` Elenco degli eventuali messaggi relativi al treno nella località passata in input; ogni elemento della lista contiene:
+	* `string` `type`	Tipo messaggio
+	* `string` `content`	Testo del messaggio
 
-Altre API
----------
-**Ricerca delle soluzioni di viaggio tra due stazioni**: 
-`{Base_URL}/soluzioniViaggioNew/IDStazionePartenza/IDStazioneArrivo/data-ora`
+#### TRAIN.GETDEPARTURES
+-------------------------------------
+`{Base_URL}/Train/GetDepartures`
+(esempio: `{Base_URL}/Train/GetArrivals?PlaceId=501`)
 
-Output: JSON
+**Input**
 
-Gli ID delle stazioni vanno specificati senza il prefisso S e gli 0 iniziali (228 anziché S00228) e l'orario desiderato di partenza va indicato in formato YYYY-MM-DDTHH:MM:SS (esempio: `{Base_URL}/soluzioniViaggioNew/228/458/2015-01-26T00:00:00`)
+* `int` ` PlaceId`         codice della stazione per la quale restituire la lista treni. Il codice deve corrispondere al codice PIC della località, come definito nel modello infrastrutturale RFI.
+* `string` ` Time`         (opzionale) Data e ora per le quali si deve restituire la lista arrivi, in formato &quot;YYYY-MM-DDTHH:MM:SS.mmmZ&quot;. Se non impostato sono considerate data e ora corrente.
+* `int` ` Limit`         (opzionale) Numero massimo di treni da restituire. Se non impostato viene utilizzato il valore di default 100.
 
-- - -
+**Output**
+* `string` `ServerTime` Data e ora della risposta dal servizio, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”.
+* `list` `Departures` 	Lista dei treni in partenza nella stazione per cui è stata fatta la richiesta. Ogni treno in partenza è rappresentato da:
+ * `item` `TrainHeader` Informazioni generali relative al treno:
+ 	* `string` `Id` 	Codice treno, costituito da una stringa di lunghezza pari a 14 caratteri, ottenuta dalla concatenazione di <data di effettuazione del treno>, nel formato “YYYYMMGG” e <codice trasporto> associato al treno (p.e. “20150425109435”)
+ 	* `string` `BrandCustomer` Testo che identifica l’impresa ferroviaria o il brand commerciale del treno. Il chiamante può utilizzare questo dato per identificare nel proprio repository l’icona da visualizzare nel proprio sistema.
+ 	* `string` `BrandCategory` Testo che identifica la categoria commerciale del treno. Il chiamante può utilizzare questo dato per identificare nel proprio repository l’icona da visualizzare nel proprio sistema.
+ 	* `list` `Path` 	Elenco delle fermate precedenti a quella corrente, sotto forma di lista codici località separati da virgole
+ * `string` `TrainNumber` Numero treno nella località corrente
+ * `int` `Place` 	Stazione di origine del treno, sotto forma di codice località
+ * `string` `Time` Ora di partenza programmata del treno nella località corrente, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”
+ * `string` `Platform` Binario previsto di partenza del treno (lunghezza massima 3 caratteri).
+ * `bool` `Cancelled` Indica se il treno, originariamente previsto in partenza , è stato cancellato.
+ * `string` `Delay` Eventuale ritardo in minuti previsto in partenza per il treno: il ritardo esposto è arrotondato in base alle regole previste per la pubblicazione dei ritardi nei sistemi di informazioni al pubblico.
+ * `bool` `PlatformChanged` Indica se per il treno il binario (valore di Platform) è effettivo, cioè confermato.
+ * `bool` `Arriving` Indica se lo stato del treno è “in partenza”.
+ * `list` `Messages` Elenco degli eventuali messaggi relativi al treno nella località passata in input; ogni elemento della lista contiene:
+	* `string` `type`	Tipo messaggio
+	* `string` `content`	Testo del messaggio
 
-**Ricavare la stazione di partenza dal numero del treno**: 
-`{Base_URL}/cercaNumeroTrenoTrenoAutocomplete/numeroTreno  `
-Output: stringa di una o più righe
-esempio: `{Base_URL}/cercaNumeroTrenoTrenoAutocomplete/4600` restituisce una riga  
-**4600 - ASTI|4600-S00462** (4600 è il numero del treno, ASTI è il nome della stazione di partenza, S00462 il codice stazione da usare nelle chiamate ad *andamentoTreno* e alle altre API
+#### TRAIN.GETTRAINDETAILS
+-------------------------------------
+`{Base_URL}/Train/GetTrainDetails`
+(esempio: `{Base_URL}/Train/GetTrainDetails?TrainNumber=5001`)
 
-Se il numero del treno non è univoco, l'output sarà di più righe nello stesso formato:
-`{Base_URL}/cercaNumeroTrenoTrenoAutocomplete/88`  
-88 - VERONA PORTA NUOVA|88-S02430  
-88 - BRESCIA|88-N00201
-
-- - -
-
-**Elenco stazioni**: 
-`{Base_URL}/autocompletaStazione/STRINGA`
-
-Restituisce l'elenco delle stazioni che iniziano con **STRINGA**, formato **NOME STAZIONE|CODICE** (esempio: `{Base_URL}/autocompletaStazione/T` restituisce tutte le stazioni che iniziano per **T**, per prime le più importanti e le altre in ordine alfabetico)  
-esempio output:  
-TORINO P.NUOVA|S00219  
-TAGGIA ARMA|S04506  
-TAGLIACOZZO|S08522  
-TAINO ANGERA|S01122  
-TALAMONA|S01426  
-TALAMONE|S08002  
-TAORMINA|S12317  
-... 
-
-`{Base_URL}/cercaStazione/STRINGA` restituisce le informazioni di *autocompletaStazione* arricchite e in formato JSON
-
-- - -
-
-**Dettagli stazione**, tra cui le coordinate geografiche: `{Base_URL}/dettaglioStazione/IDStazione/CodiceRegione` (occorre passare il codice regione ottenuto chiamando l'API precedente - esempio: `{Base_URL}/dettaglioStazione/`S00462/3 - S00462=Asti, 3=Piemonte)
-output: JSON
-
-
-### Link
-
-1. [Link1](https://github.com/bluviolin/TrainMonitor/wiki/API-del-sistema-Viaggiatreno)
-2. [Link2](https://github.com/sabas/trenitalia)
-3. [Link3](https://github.com/Razorphyn/Informazioni-Treni-Italiani)
-
-
-### Special Thanks
-
-Fabrizio Tarizzo, Stefano Sabas and Luca Grandi
-
-
-
+**Input**
+* `string` `TrainId` 	Identificativo del treno per il quale sono richiesti i dettagli. L’identificativo del treno consente di identificare univocamente il treno. L’utilizzo del TrainId nella richiesta è consigliabile nei casi in cui sono richiesti dettagli per un treno ritornato da una precedente chiamata ad una lista partenze o lista arrivi: in questi casi si utilizza il parametro Id presente nell’elemento TrainHeader del treno selezionato. 
+Questo parametro e il parametro TrainNumber sono mutuamente esclusivi (solo uno dei due è ammesso come input per una richiesta al servizio).
+* `string` `TrainNumber` Numero del treno per il quale sono richiesti i dettagli. L’utilizzo del TrainNumber nella richiesta è disponibile, ad esempio, per i casi in cui la richiesta sia conseguente ad un input del numero treno da parte di un utente. Questo parametro e il parametro TrainId sono mutuamente esclusivi (solo uno dei due è ammesso come input per una richiesta al servizio).
+* `string` `Time` 	(opzionale) Data e ora per le quali si devono restituire i dettagli treno, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”. Se non impostato sono considerate data e ora corrente.
+**Output**
+* `string` `ServerTime` Data e ora della risposta dal servizio, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”.
+* `list` `Trains` 	Lista dei singoli trasporti associati al treno. In generale ad un numero treno possono essere associati più istanze (ad esempio nel caso di un treno che in una località cambia numero e riparte con un numero diverso da quello con cui è arrivato). Ogni elemento della lista è costituito da:
+	* `item ` `TrainHeader` Informazioni generali relative al treno:
+		* `string ` `Id`	Codice treno, costituito da una stringa di lunghezza pari a 14 caratteri, ottenuta dalla concatenazione di <data di effettuazione del treno>, nel formato “YYYYMMGG” e <codice trasporto> associato al treno (p.e. “20150425109435”)
+		* `string` ` BrandCustomer` Testo che identifica l’impresa ferroviaria o il brand commerciale del treno. Il chiamante può utilizzare questo dato per identificare nel proprio repository l’icona da visualizzare nel proprio sistema.
+		* `string` ` BrandCategory` Testo che identifica la categoria commerciale del treno. Il chiamante può utilizzare questo dato per identificare nel proprio repository l’icona da visualizzare nel proprio sistema.
+		* `item` ` LastCheck` Struttura contenente informazioni relative all’ultimo passaggio reale del treno:
+			* `string` ` PlaceName` Nome della località di ultimo passaggio
+			* `string` ` Time` Data e ora di ultimo passaggio
+			* `string` ` Delay` Stringa contenente il ritardo in minuti relativo all’ultimo passaggio
+		* `list` ` TrainMessages` Lista di stringhe contenenti i messaggi associati al treno.
+* `list` ` Path` 	Informazioni specifiche relative al percorso del treno. Ogni elemento è relativo ad una località in cui il treno effettua sosta per servizio viaggiatori, e contiene i seguenti elementi:
+	* `int ` `Place` Codice località, corrispondente al codice PIC della località, come definito nel modello infrastrutturale RFI.
+	* `bool` ` CoachesChanged` Flag che indica se nella località corrente il treno subisce una variazione della composizione commerciale (se flag = true).
+	* `bool` ` Arrived` Flag che indica se nella località corrente il treno ha registrato un arrivo reale, cioè se il treno è arrivato nella località.
+	* `item` ` Arrival` (presente se flag Arrived = true), contenente le seguenti informazioni:
+		* `bool` ` Cancelled` Indica se il treno è stato cancellato in arrivo (se = true)
+		* `string` ` Time` Data e ora relative di arrivo, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”.)
+		* `string` ` Delay` Ritardo in minuti sull’evento di arrivo
+		* `string ` `Platform` Binario di arrivo del treno
+		* `bool ` `PlatformChanged` Indica se il binario di arrivo è effettivo, cioè confermato
+		* `string ` `TrainNumber` Numero del treno sull’evento di arrivo
+	* `bool ` `Departed` Flag che indica se nella località corrente il treno ha registrato una partenza reale, cioè se il treno è partito dalla località località.
+	* `item ` `Departure` (presente se flag Departed = true), contenente le seguenti informazioni:
+		* `bool ` `Cancelled` Indica se il treno è stato cancellato in partenza (se = true)
+		* `string ` `Time` Data e ora relative di partenza, in formato “YYYY-MM-DDTHH:MM:SS.mmmZ”.)
+		* `string ` `Delay` Ritardo in minuti sull’evento di partenza
+		* `string ` `Platform` Binario di partenza del treno
+		* `bool ` `PlatformChanged` Indica se il binario di partenza è effettivo, cioè confermato
+		* `string ` `TrainNumber` Numero del treno sull’evento di partenza
+	* `list ` `Messages` Elenco degli eventuali messaggi relativi al treno nella località; ogni elemento della lista contiene:
+		* `string ` `type`		Tipo messaggio
+		* `string ` `content`	Testo del messaggio
 
