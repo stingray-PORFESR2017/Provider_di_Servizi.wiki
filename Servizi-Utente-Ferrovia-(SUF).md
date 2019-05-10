@@ -1,7 +1,7 @@
 ## Pagina di Supporto dei Servizi Utente Ferrovia (SUF)
 
 
-![](http://stingray.isti.cnr.it/data/uploads/suf.jpg)
+![](https://stingray.isti.cnr.it/data/uploads/suf.jpg)
 
 
 * ### Servizio Efficientamento Energetico (SEE)
